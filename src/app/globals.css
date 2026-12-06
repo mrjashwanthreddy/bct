@@ -1,0 +1,63 @@
+@import "tailwindcss";
+
+:root {
+  --background: #0a0a0a;
+  --foreground: #ededed;
+
+  /* Floodlight Cricket Theme Colors */
+  --primary: #00ffd1;
+  --primary-foreground: #0a0a0a;
+  --secondary: #ff4757;
+  --accent: #3742fa;
+  --muted: #2d3436;
+  --muted-foreground: #dcdde1;
+
+  /* Stadium Floodlight Effect */
+  --floodlight-start: #1a3c5e;
+  --floodlight-end: #0a0a0a;
+}
+
+:root {
+  --background: #ffffff;
+  --foreground: #171717;
+}
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: linear-gradient(135deg, var(--floodlight-start), var(--floodlight-end));
+  color: var(--foreground);
+  font-family: 'Segoe UI', 'Arial', 'Helvetica', sans-serif;
+  min-height: 100vh;
+}
+
+/* Floodlight glow effect */
+.floodlight-glow {
+  box-shadow: 0 0 20px rgba(0, 255, 209, 0.5), 0 0 40px rgba(0, 255, 209, 0.3);
+}
+
+/* Stadium spotlight effect */
+.spotlight {
+  position: relative;
+  overflow: hidden;
+}
+
+.spotlight::before {
+  content: '';
+  position: absolute;
+  top: -50%;
+  left: -50%;
+  width: 200%;
+  height: 200%;
+  background: radial-gradient(circle, rgba(0, 255, 209, 0.1) 0%, transparent 70%);
+  pointer-events: none;
+}
