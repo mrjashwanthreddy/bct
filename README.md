@@ -1,234 +1,58 @@
-# BCT Flood Light Cricket Tournament
+![BCT Cricket · Next.js   /   React   /   TypeScript](docs/cover.svg)
 
-A tournament management website for 5-over cricket with 24 teams (6 players each), 4 groups, and UPI payment verification.
+<p align="center"><a href="#how-it-works">How it works</a>　 /　 <a href="#run-locally"><strong>Run locally</strong></a>　 /　 <a href="#try-it">Try it</a>　 /　 <a href="https://github.com/mrjashwanthreddy#selected-projects">All six projects ↗</a></p>
 
-## Security Notice
+A five-over cricket tournament for **24 teams in four groups**. Follow a six-player squad from registration through organizer review to the public teams list.
 
-⚠️ **This is a production-ready application. Before deploying, ensure you:**
+## How it works
 
-- Generate secure bcrypt password hashes for admin accounts
-- Never commit `.env.local` to version control
-- Enable GitHub security features (Dependabot, Secret Scanning)
-- Use environment-specific admin credentials
-- Configure CORS and RLS policies in Supabase
-- Enable rate limiting on API endpoints
-
-## Features
-
-- **Multi-step team registration** (Team info → Players → Payment)
-- **UPI payment verification** via UTR ID and screenshot upload
-- **Admin dashboard** for approving/rejecting registrations
-- **Free hosting** with Vercel + Supabase (free tier)
-- **Floodlight dark theme** with cyan/blue aesthetic
-
-## Quick Setup
-
-### 1. Environment Variables
-
-Copy `.env.example` to `.env.local` and fill in your values:
-
-```bash
-cp .env.example .env.local
+```mermaid
+flowchart TD
+  A["Captain submits a squad"] --> B["Registration checks"]
+  B --> C["Pending review"]
+  C --> D["Approved"]
+  C --> E["Rejected"]
+  D --> F["Public teams list"]
 ```
 
-Edit `.env.local` with your Supabase credentials and admin passwords:
+| Stage | Code to read |
+| --- | --- |
+| Registration | [Multi-step form](src/components/register/multi-step-register.tsx) collects team details, six players and payment evidence. |
+| Validation | [Teams API](src/app/api/teams/route.ts) checks the player count, required fields, phone format and duplicate team names. |
+| Review | [Admin dashboard](src/app/admin/dashboard/page.tsx) provides the organizer view. |
+| Publication | The public GET handler selects approved teams and sorts them alphabetically. |
 
-```env
-NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
+> [!IMPORTANT]
+> **Local prototype.** The [team store](src/app/api/lib/db.ts) is an in-memory array. Data can disappear on a restart or differ across processes. The [Supabase migration](sql/migrations/20240101000000_initial_schema.sql) describes a database schema. Applying it alone does not connect these routes to persistent storage.
 
-NEXT_PUBLIC_TOURNAMENT_VPA=tournament@upi
-NEXT_PUBLIC_TOURNAMENT_AMOUNT=500
+## Run locally
 
-ADMIN_1_USER=admin1
-ADMIN_1_HASH=<bcrypt-hash>
-ADMIN_2_USER=admin2
-ADMIN_2_HASH=<bcrypt-hash>
+Use Node.js 22 and npm. From the repository root, install the locked dependencies.
+
+```sh
+npm ci
 ```
 
-### 2. Database Setup
+Before starting, configure a private `.env.local` with a unique `JWT_SECRET` and your own `ADMIN_1_USER`, `ADMIN_1_HASH`, `ADMIN_2_USER` and `ADMIN_2_HASH`. The [login route](src/app/api/admin/login/route.ts) expects bcrypt hashes. Override both built-in accounts. Keep all credentials out of version control.
 
-Run the SQL migration file `sql/migrations/20240101000000_initial_schema.sql` in your Supabase SQL Editor.
-
-### 3. Storage Bucket
-
-Create a storage bucket named `payment-receipts` in Supabase with public read access.
-
-### 4. Run Locally
-
-```bash
-npm install
-npm run dev
+```sh
+npm run dev -- --hostname 127.0.0.1
 ```
 
-### 5. Deploy to Vercel
+## Try it
 
-1. Push code to GitHub
-2. Connect repository in Vercel dashboard
-3. Set the same environment variables in Vercel
-4. Deploy!
+1. Open [registration](http://127.0.0.1:3000/register) with fictional details. Use synthetic payment references and a mock image only. Do not transfer money.
+2. Inspect [the public API](http://127.0.0.1:3000/api/teams). A pending squad should be absent.
+3. Sign in at [organizer login](http://127.0.0.1:3000/admin/login), review the squad and approve it. Check the public API again. If the views disagree, check whether the routes share the same in-memory store.
+4. Explore [fixtures](http://127.0.0.1:3000/fixtures) and [tournament rules](http://127.0.0.1:3000/rules).
 
-## Default Admin Accounts
+<details>
+<summary>Checks before a public event</summary>
 
-- Username: `admin1`, Password: `admin123`
-- Username: `admin2`, Password: `admin456`
+Run `npm run lint` and `npm run build`. Replace the temporary store with durable persistence, remove fallback credentials, verify authorization on every admin action and keep payment evidence private. Review every field returned by the public API before collecting real player details.
 
-⚠️ **Change these immediately in production!**
+</details>
 
-Generate secure bcrypt hashes:
+---
 
-```bash
-node -e "console.log(require('bcryptjs').hashSync('your-secure-password', 12))"
-```
-
-## Project Structure
-
-```
-src/
-├── app/                 # Next.js pages
-│   ├── api/             # API routes
-│   │   ├── admin/       # Admin auth & management
-│   │   │   └── teams/[id]/approve, [id]/reject
-│   │   └── teams/       # Public team registration
-│   ├── components/      # React components
-│   ├── register/        # Registration flow
-│   ├── teams/           # Teams listing
-│   ├── fixtures/        # Match fixtures
-│   ├── admin/           # Admin pages
-│   └── rules/           # Rules page
-├── lib/                 # Utilities (auth, supabase)
-├── styles/              # Global styles
-└── ...                  # Other files
-```
-
-## API Endpoints
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/api/teams` | Get approved teams (public) |
-| POST | `/api/teams` | Register new team |
-| POST | `/api/admin/login` | Admin login |
-| GET | `/api/admin/teams` | Get all teams (admin) |
-| POST | `/api/admin/teams/[id]/approve` | Approve team |
-| POST | `/api/admin/teams/[id]/reject` | Reject team |
-
-## Pages
-
-| Route | Description |
-|-------|-------------|
-| `/` | Homepage with tournament info |
-| `/register` | Multi-step team registration |
-| `/teams` | List of approved teams by group |
-| `/fixtures` | Match schedule and knockout bracket |
-| `/rules` | Tournament rules and regulations |
-| `/admin/login` | Admin authentication |
-| `/admin/dashboard` | Admin dashboard |
-
-## Development
-
-```bash
-npm run dev      # Development server
-npm run build    # Production build
-npm start        # Start production server
-```
-
-## Technical Notes
-
-- Uses Next.js 14+ with App Router
-- In-memory database for local development (replace with Supabase in production)
-- bcrypt for password hashing
-- Two-tier admin system (strictly 2 admin accounts via env vars)
-- Phone validation: Indian mobile number format (`^[6-9]\d{9}$`)
-- Exactly 6 players per team, no changes allowed after registration
-
-## GitHub Security Setup
-
-This repository includes GitHub Actions security workflows:
-
-### Enable Security Features
-
-1. **Go to Repository Settings → Code Security and analysis**
-2. Enable:
-   - ✅ Dependabot alerts
-   - ✅ Dependabot security updates
-   - ✅ Secret scanning
-   - ✅ Code scanning (GitHub Advanced Security)
-
-### Security Workflow Files
-
-- `.github/workflows/security.yml` - Automated security scans
-- `.github/workflows/deploy.yml` - Secure CI/CD pipeline
-
-## Deployment Checklist
-
-### Pre-Deployment
-
-- [ ] Generate secure bcrypt hashes for admin passwords
-- [ ] Update `NEXT_PUBLIC_TOURNAMENT_VPA` with your UPI ID
-- [ ] Configure Supabase project with proper keys
-
-### Supabase Setup
-
-1. Create project at https://supabase.com
-2. Run SQL migration: `sql/migrations/20240100100000_initial_schema.sql`
-3. Create storage bucket:
-   - Name: `payment-receipts`
-   - Public read: Enabled
-   - Folder: `/` (root)
-4. Configure RLS (Row Level Security) policies if using production
-
-### Vercel Deployment
-
-1. Fork/clone this repository
-2. Go to https://vercel.com/new
-3. Connect your GitHub repository
-4. Set environment variables in Vercel dashboard:
-
-| Variable | Value |
-|----------|-------|
-| `NEXT_PUBLIC_SUPABASE_URL` | Your Supabase URL |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Your Supabase anon key |
-| `NEXT_PUBLIC_TOURNAMENT_VPA` | Your UPI ID (e.g., tournament@ybl) |
-| `NEXT_PUBLIC_TOURNAMENT_AMOUNT` | 500 |
-| `ADMIN_1_USER` | admin1 |
-| `ADMIN_1_HASH` | bcrypt hash of secure password |
-| `ADMIN_2_USER` | admin2 |
-| `ADMIN_2_HASH` | bcrypt hash of secure password |
-
-5. Deploy!
-
-### Post-Deployment Security
-
-- [ ] Change default admin credentials
-- [ ] Set up custom domain (optional)
-- [ ] Configure DNS records if using custom domain
-- [ ] Test payment verification flow
-- [ ] Enable domain verification for UPI links
-- [ ] Set up admin email notifications (optional)
-
-## Environment Variables Security
-
-### Never commit these to version control:
-
-- `.env.local` - Contains sensitive credentials
-- Any file with `.env.local` extension
-- Supabase URL and keys
-- Admin password hashes
-
-### Add to `.gitignore` (already present):
-
-```gitignore
-.env*
-```
-
-## Rate Limiting (Recommended for Production)
-
-For production deployments, add rate limiting to prevent abuse. Consider using:
-
-- Vercel Edge Functions with rate limiting
-- Cloudflare Workers (free tier)
-- Supabase middleware
-
-## Support
-
-For issues and feature requests, please open a GitHub issue.
+[Jashwanth Reddy Karumudi](https://github.com/mrjashwanthreddy) · [LinkedIn](https://www.linkedin.com/in/jashwanth-java-developer/)　 ·　 **[Next · Live Chat →](https://github.com/mrjashwanthreddy/realtime-chat)**
